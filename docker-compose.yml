@@ -12,6 +12,7 @@ x-airflow-env: &airflow-env
   AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
   AIRFLOW__CORE__DEFAULT_TIMEZONE: UTC
   AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
+  AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
   AIRFLOW__WEBSERVER__SECRET_KEY: dataguard-local-demo-secret-key
   AIRFLOW_ADMIN_USER: admin
   AIRFLOW_ADMIN_PASSWORD: dataguard-admin-2026

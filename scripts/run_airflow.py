@@ -22,6 +22,8 @@ def wait_for_dag(timeout=360):
             last = response.status_code
             if response.status_code == 200 and response.json().get("is_paused") is False:
                 return
+            if response.status_code == 401:
+                last = f"401 {response.text[:200]}"
         except requests.RequestException as exc:
             last = str(exc)
         time.sleep(3)
