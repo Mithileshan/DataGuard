@@ -508,7 +508,7 @@ def quality_report():
                           AND i.status IN ('open','acknowledged')) AS open_incidents,
                        (SELECT COUNT(*) FROM quarantine q WHERE q.dataset_id=d.id
                           AND q.status='quarantined') AS quarantined_records,
-                       (SELECT rr.rule_name FROM rule_results rr WHERE rr.run_id=r.run_id
+                       ARRAY(SELECT rr.rule_name FROM rule_results rr WHERE rr.run_id=r.run_id
                           AND rr.status='failed' AND rr.severity='critical' ORDER BY rr.id) AS critical_failures
                    FROM datasets d
                    LEFT JOIN LATERAL (
