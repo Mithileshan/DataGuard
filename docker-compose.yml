@@ -110,7 +110,7 @@ services:
       dockerfile: Dockerfile.airflow
     environment: *airflow-env
     entrypoint: ["/bin/bash"]
-    command: ["bash", "/opt/airflow/scripts/airflow_init.sh"]
+    command: ["/opt/airflow/scripts/airflow_init.sh"]
     depends_on:
       db:
         condition: service_healthy
