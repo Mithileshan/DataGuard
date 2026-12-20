@@ -509,36 +509,32 @@ def validate_dataset(dataset_id, pipeline_id=None, triggered_by="api"):
                 if result["status"] != "failed" or result["severity"] != "critical":
                     continue
                 fingerprint = f"{dataset['name']}:{result['rule_name']}:critical"
-                cur.execute(
-                    "SELECT id FROM incidents WHERE fingerprint=%s AND status IN ('open','acknowledged') FOR UPDATE",
-                    (fingerprint,),
-                )
-                existing = cur.fetchone()
                 details = {
                     "rule_name": result["rule_name"], "rule_type": result["rule_type"],
                     "unexpected_count": result["unexpected_count"],
                     "observed_value": result["observed_value"], "latest_run_id": run_id,
                     "column": result["column_name"],
                 }
-                if existing:
-                    incident_id = existing["id"]
-                    cur.execute(
-                        """UPDATE incidents SET occurrence_count = occurrence_count + 1,
-                               last_detected_at=now(), details=%s WHERE id=%s""",
-                        (Json(details), incident_id),
-                    )
-                    incident_changes.append({"id": incident_id, "rule": result["rule_name"], "created": False})
-                else:
-                    cur.execute(
-                        """INSERT INTO incidents (fingerprint, dataset_id, pipeline_id, rule_name,
-                               severity, status, title, details, occurrence_count, first_detected_at,
-                               last_detected_at)
-                           VALUES (%s,%s,%s,%s,'critical','open',%s,%s,1,now(),now()) RETURNING id""",
-                        (fingerprint, dataset_id, pipeline_id, result["rule_name"],
-                         f"{dataset['name']}: critical rule '{result['rule_name']}' failed",
-                         Json(details)),
-                    )
-                    incident_id = cur.fetchone()["id"]
+                # One atomic upsert closes the SELECT-then-INSERT race on the active
+                # incident fingerprint. Concurrent validations either create the
+                # incident or increment the existing active row without a rollback.
+                cur.execute(
+                    """INSERT INTO incidents (fingerprint, dataset_id, pipeline_id, rule_name,
+                           severity, status, title, details, occurrence_count, first_detected_at,
+                           last_detected_at)
+                       VALUES (%s,%s,%s,%s,'critical','open',%s,%s,1,now(),now())
+                       ON CONFLICT (fingerprint) WHERE status IN ('open','acknowledged')
+                       DO UPDATE SET occurrence_count = incidents.occurrence_count + 1,
+                           last_detected_at = now(), details = EXCLUDED.details
+                       RETURNING id, (xmax = 0) AS inserted""",
+                    (fingerprint, dataset_id, pipeline_id, result["rule_name"],
+                     f"{dataset['name']}: critical rule '{result['rule_name']}' failed",
+                     Json(details)),
+                )
+                incident_row = cur.fetchone()
+                incident_id = incident_row["id"]
+                created = bool(incident_row["inserted"])
+                if created:
                     cur.execute(
                         """INSERT INTO notifications (incident_id, channel, target, message, simulated)
                            VALUES (%s,'local-log','data-ops',%s,true)""",
@@ -546,7 +542,7 @@ def validate_dataset(dataset_id, pipeline_id=None, triggered_by="api"):
                          f"[SIMULATED ALERT] {dataset['name']} critical rule {result['rule_name']} failed "
                          f"(unexpected_count={result['unexpected_count']}, run={run_id})"),
                     )
-                    incident_changes.append({"id": incident_id, "rule": result["rule_name"], "created": True})
+                incident_changes.append({"id": incident_id, "rule": result["rule_name"], "created": created})
             critical_error = any(r["status"] == "error" and r["severity"] == "critical" for r in results)
             resolved_count = 0
             if not critical_failed and not critical_error:

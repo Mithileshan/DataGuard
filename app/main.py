@@ -291,7 +291,12 @@ def create_rule(dataset_id: int, payload: RuleCreate):
             raise HTTPException(404, "Dataset not found")
         config = _validate_rule_payload(conn, dataset, payload)
         from psycopg2.extras import Json
+        from psycopg2 import errors
         with conn.cursor() as cur:
+            # Serialize version allocation for this dataset/rule name. Two concurrent
+            # updates must produce consecutive versions instead of a unique conflict.
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s), %s)",
+                        (payload.name, dataset_id))
             cur.execute(
                 "SELECT COALESCE(MAX(version), 0) AS v FROM rules WHERE dataset_id=%s AND name=%s",
                 (dataset_id, payload.name),
@@ -301,12 +306,16 @@ def create_rule(dataset_id: int, payload: RuleCreate):
                 "UPDATE rules SET active=false WHERE dataset_id=%s AND name=%s AND active=true",
                 (dataset_id, payload.name),
             )
-            cur.execute(
-                """INSERT INTO rules (dataset_id, name, rule_type, column_name, config, severity, version, active)
-                   VALUES (%s,%s,%s,%s,%s,%s,%s,true) RETURNING *""",
-                (dataset_id, payload.name, payload.rule_type, payload.column_name,
-                 Json(config), payload.severity, version),
-            )
+            try:
+                cur.execute(
+                    """INSERT INTO rules (dataset_id, name, rule_type, column_name, config, severity, version, active)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,true) RETURNING *""",
+                    (dataset_id, payload.name, payload.rule_type, payload.column_name,
+                     Json(config), payload.severity, version),
+                )
+            except errors.UniqueViolation:
+                conn.rollback()
+                raise HTTPException(409, f"Rule '{payload.name}' was updated concurrently; retry")
             row = cur.fetchone()
         conn.commit()
         return _serialize_rule(row)

@@ -1,4 +1,5 @@
 """End-to-end acceptance verification for DataGuard against real PostgreSQL + Great Expectations + API."""
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -509,6 +510,58 @@ def scenario_recovery_and_replay(checks):
     checks["rule_versioning"] = True
 
 
+def scenario_concurrency(checks):
+    conn = connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DROP TABLE IF EXISTS data.acceptance_concurrency")
+            cur.execute("CREATE TABLE data.acceptance_concurrency (id TEXT PRIMARY KEY, updated_at TIMESTAMPTZ)")
+            cur.execute("INSERT INTO data.acceptance_concurrency VALUES ('c1', now() - interval '1 day')")
+        conn.commit()
+    finally:
+        conn.close()
+    ds = api("POST", "/api/datasets", json={
+        "name": "acceptance_concurrency", "table_name": "acceptance_concurrency",
+        "primary_key": "id", "owner": "qa",
+    })
+    add_rule(ds["id"], "conc_freshness", "freshness", "updated_at", {"max_age_seconds": 1})
+
+    # Two validations race to create the same active incident. Both must succeed
+    # and share one incident row with two occurrences (no rollback/500).
+    def validate_once(_):
+        return requests.post(f"{API}/api/validate", json={"dataset": "acceptance_concurrency"}, timeout=180)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(validate_once, range(2)))
+    ensure(all(r.status_code == 200 for r in responses),
+           f"concurrent validation statuses: {[r.status_code for r in responses]} {[r.text[:200] for r in responses]}")
+    ensure(all(r.json()["run"]["status"] == "failed" for r in responses), "both runs should fail quality gate")
+    incidents = open_incidents("acceptance_concurrency")
+    ensure(len(incidents) == 1 and incidents[0]["occurrence_count"] == 2,
+           f"one active incident expected with two occurrences: {incidents}")
+    runs = api("GET", "/api/runs", params={"dataset": "acceptance_concurrency", "limit": 20})["items"]
+    ensure(sum(1 for r in runs if r["status"] == "error") == 0, f"unexpected error runs: {runs}")
+    checks["concurrent_critical_validations_share_one_incident"] = True
+
+    # Concurrent rule updates must allocate unique versions, with one active rule.
+    def update_rule(i):
+        r = requests.post(f"{API}/api/datasets/{ds['id']}/rules", timeout=180, json={
+            "name": "conc_freshness", "rule_type": "freshness", "column_name": "updated_at",
+            "config": {"max_age_seconds": 2 + i}, "severity": "critical",
+        })
+        ensure(r.status_code == 201, f"concurrent rule update {i}: {r.status_code} {r.text[:300]}")
+        return r.json()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        created = list(pool.map(update_rule, (0, 1)))
+    versions = sorted(r["version"] for r in created)
+    ensure(len(set(versions)) == 2 and versions == [2, 3], f"rule versions: {versions}")
+    all_rules = api("GET", f"/api/datasets/{ds['id']}/rules", params={"include_versions": True})["items"]
+    active = [r for r in all_rules if r["name"] == "conc_freshness" and r["active"]]
+    ensure(len(active) == 1, f"active rule versions: {active}")
+    checks["concurrent_rule_updates_allocate_unique_versions"] = True
+
+
 def main():
     wait_api()
     EVIDENCE.mkdir(parents=True, exist_ok=True)
@@ -520,6 +573,7 @@ def main():
     scenario_distribution_and_volume(checks, values)
     scenario_warning_dataset(checks)
     scenario_recovery_and_replay(checks)
+    scenario_concurrency(checks)
 
     for name in ("customers", "products", "orders", "payments", "events"):
         result = validate(name)["run"]
