@@ -3,6 +3,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 import json
 import re
+import threading
 import time
 from uuid import uuid4
 
@@ -132,12 +133,23 @@ def _gx_outcome(validation_result):
     }
 
 
+GX_LOCK = threading.Lock()
+
+
 def run_gx_suite(dataset, rules):
     gx_rules = [r for r in rules if r["rule_type"] in GX_TYPES]
+    if not gx_rules:
+        return {}, {}
+    # Great Expectations ephemeral context creation/validation is serialized inside the
+    # API process because concurrent GX suites caused intermittent rule errors when
+    # multiple Airflow tasks validated datasets at the same time.
+    with GX_LOCK:
+        return _run_gx_suite_locked(dataset, gx_rules)
+
+
+def _run_gx_suite_locked(dataset, gx_rules):
     outcomes = {}
     errors = {}
-    if not gx_rules:
-        return outcomes, errors
     context = gx.get_context(mode="ephemeral")
     try:
         datasource = context.data_sources.add_postgres(

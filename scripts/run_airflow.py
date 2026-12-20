@@ -69,8 +69,17 @@ def main():
                     f"{trigger_url}/{run_id}/taskInstances/{task['task_id']}/logs/1",
                     auth=AUTH, timeout=30,
                 )
-                print(f"--- failed task {task['task_id']} log ---")
-                print(log.text[-4000:])
+                text = log.text
+                (EVIDENCE / f"failed_task_{task['task_id']}.log").write_text(text, encoding="utf-8")
+                print(f"--- failed task {task['task_id']} log (filtered) ---")
+                lines = text.splitlines()
+                important = [line for line in lines if any(token in line for token in (
+                    "ERROR", "RuntimeError", "Exception", "Great Expectations", "Traceback"))]
+                for line in important[-60:]:
+                    print(line[:500])
+                print("--- last 60 lines ---")
+                for line in lines[-60:]:
+                    print(line[:500])
         raise SystemExit(f"Airflow run {run_id} finished with state={state}")
 
 
