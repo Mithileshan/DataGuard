@@ -6,10 +6,10 @@
   "repetitions": 1,
   "evaluation_unit": "record (union of rows identified by any rule) and rule violation row counts",
   "environment": {
-    "commit": "unknown",
+    "commit": "250f97d099d13cc3fe75b544e71f5c2fbdbc07b6",
     "execution_environment": "docker-compose api container on GitHub-hosted ubuntu-latest runner",
     "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.41",
-    "hostname": "184598fac348",
+    "hostname": "7d3baf001497",
     "cpu_count": 4,
     "software": {
       "python": "3.11.18",
@@ -22,13 +22,13 @@
   },
   "measurements": {
     "generation_seconds": null,
-    "data_insert_seconds": 0.133,
-    "validation_duration_seconds_wall": 0.53,
-    "validation_duration_ms_reported": 298,
-    "validation_throughput_records_per_second": 18857.06,
-    "detection_latency_seconds": 0.53,
-    "revalidation_duration_seconds_wall": 0.458,
-    "revalidation_duration_ms_reported": 252
+    "data_insert_seconds": 0.063,
+    "validation_duration_seconds_wall": 0.258,
+    "validation_duration_ms_reported": 118,
+    "validation_throughput_records_per_second": 38687.89,
+    "detection_latency_seconds": 0.258,
+    "revalidation_duration_seconds_wall": 0.244,
+    "revalidation_duration_ms_reported": 122
   },
   "correctness": {
     "expected_violation_rows_total": 600,
@@ -117,5 +117,5 @@
     "Distribution checks are documented z-score statistics, not machine-learning anomaly detection.",
     "Exactly-once processing is not claimed; isolation is provided by PostgreSQL transactions."
   ],
-  "timestamp": "2026-12-20T00:50:21Z"
+  "timestamp": "2026-12-20T04:42:25Z"
 }

@@ -7,7 +7,8 @@ replay, exposes Prometheus metrics with provisioned Grafana dashboards, and runs
 
 **Status:** Implemented and verified on GitHub-hosted CI with real PostgreSQL, Great Expectations, Airflow 2.10.5,
 Prometheus v3.1.0, Grafana 11.4.0 and FastAPI. All datasets are synthetic. Latest code commit verified:
-`ca3144d1ff537e6fafde42f2bed0394419ee2e1c` (CI run 50561346903 success).
+`250f97d099d13cc3fe75b544e71f5c2fbdbc07b6` (CI run 50581969577 success; 37 acceptance checks including
+concurrent incident and rule-version races).
 
 ## Business problem
 
@@ -201,7 +202,7 @@ Pagination uses `limit` (1–200) and `offset`; full schema at `/docs`.
 - Unit tests: `pytest tests/unit -q` — 9 tests for Great Expectations expectation construction (including
   `null_percent` → `mostly` translation and table-level expectations), identifier safety, JSON conversion,
   generator label consistency and seeded demo dataset invariants.
-- Acceptance: `python -m tests.acceptance.acceptance` — 35 checks, all passed in CI at `ca3144d`. It verifies:
+- Acceptance: `python -m tests.acceptance.acceptance` — 37 checks, all passed in CI at `250f97d`. It verifies:
   healthy dataset pass; schema-column addition detected and auto-resolved after restore; missing values, duplicate
   primary keys, duplicate invoice, invalid range/regex/accepted values, broken foreign key; warning severity stays
   warning (score 87.5) and does not create incidents; critical failures create one incident per rule; duplicate
@@ -211,7 +212,7 @@ Pagination uses `limit` (1–200) and `offset`; full schema at `/docs`.
   revalidation, resolves the incident, marks quarantine replayed and blocks duplicate replay; rule versioning;
   pipeline registration/execution; demo datasets pass; Prometheus metrics exposed; quality report uses persisted
   results; simulated notifications recorded. Evidence: `docs/evidence/acceptance.json`.
-- Airflow: manual DAG run succeeded (6/6 tasks) at `ca3144d`, 6.33 s (`docs/evidence/airflow_run.json`).
+- Airflow: manual DAG run succeeded (6/6 tasks) at `250f97d` (`docs/evidence/airflow_run.json`).
 - Persistence: after `docker compose restart api`, all sampled runs/incidents/quarantine and counts survived
   (`docs/evidence/persistence.json`, 8/8 checks).
 
@@ -220,18 +221,17 @@ Pagination uses `limit` (1–200) and `offset`; full schema at `/docs`.
 GitHub-hosted Docker Compose runner, 10,000 synthetic records (seed 42), labels inject five failure types
 (100 missing customer, 100 invalid amount, 200 duplicate-invoice rows, 100 bad invoice format, 100 invalid
 category → 600 rule-violation rows, 500 distinct invalid records), single repetition. Measured inside the API
-container at code commit `ca3144d1ff537e6fafde42f2bed0394419ee2e1c`; the JSON environment `commit` field reads
-`unknown` because `SOURCE_COMMIT` was not forwarded into the container in that run (fixed afterwards by adding it
-to the API environment).
+container at code commit `250f97d099d13cc3fe75b544e71f5c2fbdbc07b6` (CI run 50581969577); the JSON
+`environment.commit` matches that commit.
 
 | Measurement | Result |
 | --- | --- |
 | Evaluation unit | record (union of rows flagged by any rule) and per-rule violation rows |
-| Data insert duration | 0.133 s |
-| Validation duration (wall) | 0.530 s (API-reported 298 ms) |
-| Validation throughput | 18,857 records/s |
-| Detection latency | 0.530 s |
-| Revalidation duration (second run) | 0.458 s (API-reported 252 ms) |
+| Data insert duration | 0.063 s |
+| Validation duration (wall) | 0.258 s (API-reported 118 ms) |
+| Validation throughput | 38,688 records/s |
+| Detection latency | 0.258 s |
+| Revalidation duration (second run) | 0.244 s (API-reported 122 ms) |
 | Expected / detected violation rows | 600 / 600 (missed 0, excess 0) |
 | Expected / detected distinct invalid records | 500 / 500 |
 | True positives / false positives / false negatives | 500 / 0 / 0 |

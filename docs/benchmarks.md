@@ -24,19 +24,19 @@ Evaluation units:
 
 ## Measured result
 
-GitHub-hosted Docker Compose runner, Linux x86_64, 4 CPUs, Python 3.11.18, Great Expectations 1.9.3,
-SQLAlchemy 2.0.36, psycopg2 2.9.10, FastAPI 0.115.6, PostgreSQL 17. Workload: 10,000 records, seed 42,
-1 repetition. Code commit `ca3144d1ff537e6fafde42f2bed0394419ee2e1c` (the JSON `environment.commit` field says
-`unknown` because `SOURCE_COMMIT` was not forwarded into the container for that run; fixed in compose afterwards).
+GitHub-hosted Docker Compose runner, Linux x86_64, 4 CPUs, Python, Great Expectations 1.9.3,
+SQLAlchemy 2.0.36, psycopg2, FastAPI, PostgreSQL 17. Workload: 10,000 records, seed 42,
+1 repetition. Final code commit `250f97d099d13cc3fe75b544e71f5c2fbdbc07b6` (CI run 50581969577); the JSON
+`environment.commit` matches that commit. Artifact: `benchmarks/results_10000_records.json`.
 
 | Measurement | Value |
 | --- | --- |
-| Data insert duration | 0.133 s |
-| Validation duration (wall, including HTTP/API) | 0.530 s |
-| Validation duration reported by API (`duration_ms`) | 298 ms |
-| Validation throughput | 18,857.06 records/s |
-| Detection latency (trigger → response) | 0.530 s |
-| Revalidation duration (wall) | 0.458 s (API-reported 252 ms) |
+| Data insert duration | 0.063 s |
+| Validation duration (wall, including HTTP/API) | 0.258 s |
+| Validation duration reported by API (`duration_ms`) | 118 ms |
+| Validation throughput | 38,687.89 records/s |
+| Detection latency (trigger → response) | 0.258 s |
+| Revalidation duration (wall) | 0.244 s (API-reported 122 ms) |
 | Expected / detected violation rows | 600 / 600 |
 | Missed / excess violation rows | 0 / 0 |
 | Expected / detected distinct invalid records | 500 / 500 |

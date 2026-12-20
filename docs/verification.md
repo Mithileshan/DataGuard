@@ -13,7 +13,7 @@ development machine, so all infrastructure checks run in GitHub-hosted CI.
 1. Build API, dashboard and Airflow images.
 2. Start PostgreSQL, API, Prometheus, Grafana, dashboard and Airflow (worker timeout 60 min).
 3. Unit tests: `docker compose exec -T api python -m pytest tests/unit -q` — 9 passed.
-4. Acceptance: `docker compose exec -T api python -m tests.acceptance.acceptance` — 35 checks, all passed.
+4. Acceptance: `docker compose exec -T api python -m tests.acceptance.acceptance` — 37 checks, all passed.
 5. Benchmark: `docker compose exec -T api python -m benchmarks.run --records 10000 --seed 42`.
 6. Host Python 3.12: install `requests==2.32.3`, `playwright==1.49.0`; run `python scripts/run_airflow.py`
    (real Airflow REST trigger and polling).
@@ -21,9 +21,9 @@ development machine, so all infrastructure checks run in GitHub-hosted CI.
 8. `docker compose restart api`, then `python scripts/check_persistence.py` verifies persisted state.
 9. Upload `dataguard-evidence` artifact; collect container logs on failure.
 
-## Acceptance results at commit `ca3144d1ff537e6fafde42f2bed0394419ee2e1c` (CI run 50561346903)
+## Acceptance results at commit `250f97d099d13cc3fe75b544e71f5c2fbdbc07b6` (CI run 50581969577)
 
-All 35 checks passed (`docs/evidence/acceptance.json`). Highlights:
+All 37 checks passed (`docs/evidence/acceptance.json`). Highlights:
 
 | Area | Verified behavior |
 | --- | --- |
@@ -39,6 +39,8 @@ All 35 checks passed (`docs/evidence/acceptance.json`). Highlights:
 | Warning handling | 4-rule run with one warning gave status `warned`, score 87.5, zero incidents; warning rows quarantined |
 | Critical incidents | each critical failed rule created exactly one incident; warning rule created none |
 | Deduplication | repeated validation kept 1 incident per rule and incremented occurrence count; repeat run created 0 new incidents |
+| Concurrent validation | two parallel critical validations both returned 200, recorded no error runs and shared one active incident with occurrence count 2 |
+| Concurrent rule update | two parallel updates allocated unique versions 2 and 3, with exactly one active rule |
 | Stale data | 3-day-old timestamp failed freshness with observed age > 3600 s; incident acknowledge/resolve/revalidate worked; revalidation created a new incident after resolution |
 | Distribution change | +400 mean shift gave z-score > 3, status `warning` with no incident; restore passed |
 | Volume change | deleting 20 of 100 rows failed `row_count` critical and created an incident |
@@ -50,16 +52,15 @@ All 35 checks passed (`docs/evidence/acceptance.json`). Highlights:
 | Metrics/report | Prometheus text contains all eight DataGuard metrics; quality report surfaces 11 datasets, 9 open incidents (at that point), critical failures and scores |
 | Notifications | simulated local notifications recorded (`simulated=true`) |
 
-Pre-restart counts from acceptance evidence: 11 datasets, 22 runs, 12 incidents, 12 quarantine rows.
+Pre-restart counts from acceptance evidence: 12 datasets, 24 runs, 13 incidents, 12 quarantine rows.
 
 ## Benchmark result
 
-At the same commit (`benchmarks/results_10000_records.json`): 10,000 records, 5 rules, validation wall
-0.530 s (18,857 records/s), revalidation 0.458 s, 600/600 expected violation rows and 500/500 distinct invalid
-records detected, record-level precision/recall/F1 = 1.000, 5 incidents (occurrences 2 after revalidation),
-600 quarantine rows (500 distinct, 0 new on revalidation). Note: the JSON `environment.commit` field reads
-`unknown` for this run because `SOURCE_COMMIT` was not forwarded to the API container; it was added to
-`docker-compose.yml` afterwards.
+At code commit `250f97d099d13cc3fe75b544e71f5c2fbdbc07b6` (`benchmarks/results_10000_records.json`): 10,000
+records, 5 rules, validation wall 0.258 s (38,688 records/s; API-reported 118 ms), revalidation 0.244 s,
+600/600 expected violation rows and 500/500 distinct invalid records detected, record-level precision/recall/F1
+= 1.000, 5 incidents (occurrences 2 after revalidation), 600 quarantine rows (500 distinct, 0 new on
+revalidation). The JSON `environment.commit` matches `250f97d`; one repetition only.
 
 ## Airflow result
 
@@ -69,8 +70,8 @@ Manual DAG run `manual__2026-12-20T00:50:34.972563+00:00` succeeded in 6.33 s, a
 ## Persistence result
 
 After `docker compose restart api`, `scripts/check_persistence.py` passed 8/8 checks: sample run, incident and
-quarantine record survived; dataset count 12 (≥ 11; benchmark adds `benchmark_records`), runs 34, incidents 17,
-quarantine 612 after benchmark and Airflow runs (`docs/evidence/persistence.json`).
+quarantine record survived; persisted runs, incidents, quarantine rows and dataset counts remained and are
+recorded in `docs/evidence/persistence.json`.
 
 ## Evidence artifacts
 
