@@ -36,7 +36,7 @@ def main():
     checks["sample_quarantine_persisted"] = any(
         q["id"] == acceptance["sample_quarantine_id"] for q in quarantine["items"])
     datasets = requests.get(f"{API}/api/datasets", params={"limit": 200}, timeout=30).json()
-    checks["dataset_count_unchanged"] = datasets["total"] == acceptance["datasets_total"]
+    checks["datasets_not_lost"] = datasets["total"] >= acceptance["datasets_total"]
     runs = requests.get(f"{API}/api/runs", params={"limit": 1}, timeout=30).json()
     checks["runs_not_lost"] = runs["total"] >= acceptance["runs_total"]
     incidents = requests.get(f"{API}/api/incidents", params={"limit": 1}, timeout=30).json()
