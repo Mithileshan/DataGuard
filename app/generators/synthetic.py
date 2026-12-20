@@ -90,7 +90,7 @@ def generate_benchmark(records, seed=42):
             row["amount_cents"] = -rng.randint(1, 50)
             labels["label_invalid_amount"].add(record_id)
         elif slot == 3:
-            row["invoice_no"] = "BADINVOICE"
+            row["invoice_no"] = f"BAD-{i:07d}"
             labels["label_bad_invoice_format"].add(record_id)
         elif slot == 4:
             row["category"] = "INVALID"
