@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+evidence/
+.pytest_cache/
+great_expectations/gx/
+uncommitted/
+*.log

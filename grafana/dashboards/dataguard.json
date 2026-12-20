@@ -1,0 +1,74 @@
+{
+  "uid": "dataguard-overview",
+  "title": "DataGuard Quality and Pipeline Observability",
+  "tags": ["dataguard", "data-quality", "prometheus"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Datasets monitored",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "count(dataguard_quality_score)" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Open incidents",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(dataguard_incidents_open)" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Quarantined records identified",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(dataguard_quarantined_records_total)" }]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Validation runs",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(dataguard_validation_runs_total)" }]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Quality score by dataset (informational)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "dataguard_quality_score", "legendFormat": "{{dataset}}" }]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Open incidents by dataset",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "dataguard_incidents_open", "legendFormat": "{{dataset}}" }]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Validation runs by status",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (dataguard_validation_runs_total)", "legendFormat": "{{status}}" }]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Freshness age seconds",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "dataguard_freshness_seconds", "legendFormat": "{{dataset}}.{{column}}" }]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Quarantined records identified by dataset",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "dataguard_quarantined_records_total", "legendFormat": "{{dataset}}" }]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Rule results by status",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (dataguard_rule_results_total)", "legendFormat": "{{status}}" }]
+    }
+  ]
+}

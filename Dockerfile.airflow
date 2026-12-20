@@ -1,0 +1,15 @@
+FROM apache/airflow:2.10.5-python3.11
+
+RUN pip install --no-cache-dir requests==2.32.3
+
+COPY --chown=airflow:root airflow/dags /opt/airflow/dags
+COPY --chown=airflow:root scripts/airflow_init.sh /opt/airflow/scripts/airflow_init.sh
+
+ENV AIRFLOW__CORE__LOAD_EXAMPLES=False \
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False \
+    AIRFLOW__CORE__DEFAULT_TIMEZONE=UTC \
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG=False \
+    DATAGUARD_API_URL=http://api:8000 \
+    EVIDENCE_DIR=/opt/airflow/evidence
+
+WORKDIR /opt/airflow
