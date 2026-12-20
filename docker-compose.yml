@@ -53,6 +53,7 @@ services:
       <<: *db-env
       EVIDENCE_DIR: /data/evidence
       DATAGUARD_AUTO_SEED: "1"
+      SOURCE_COMMIT: ${SOURCE_COMMIT:-unknown}
     volumes:
       - ./evidence:/data/evidence
     ports: ["127.0.0.1:18000:8000"]

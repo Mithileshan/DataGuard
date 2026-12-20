@@ -1,0 +1,121 @@
+{
+  "project": "DataGuard",
+  "synthetic_data": true,
+  "dataset_seed": 42,
+  "workload_size_records": 10000,
+  "repetitions": 1,
+  "evaluation_unit": "record (union of rows identified by any rule) and rule violation row counts",
+  "environment": {
+    "commit": "unknown",
+    "execution_environment": "docker-compose api container on GitHub-hosted ubuntu-latest runner",
+    "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.41",
+    "hostname": "184598fac348",
+    "cpu_count": 4,
+    "software": {
+      "python": "3.11.18",
+      "psycopg2": "2.9.10 (dt dec pq3 ext lo64)",
+      "great_expectations": "1.9.3",
+      "sqlalchemy": "2.0.36",
+      "fastapi": "0.115.6",
+      "requests": "2.32.3"
+    }
+  },
+  "measurements": {
+    "generation_seconds": null,
+    "data_insert_seconds": 0.133,
+    "validation_duration_seconds_wall": 0.53,
+    "validation_duration_ms_reported": 298,
+    "validation_throughput_records_per_second": 18857.06,
+    "detection_latency_seconds": 0.53,
+    "revalidation_duration_seconds_wall": 0.458,
+    "revalidation_duration_ms_reported": 252
+  },
+  "correctness": {
+    "expected_violation_rows_total": 600,
+    "detected_violation_rows_total": 600,
+    "missed_violation_rows": 0,
+    "excess_violation_rows": 0,
+    "expected_distinct_invalid_records": 500,
+    "detected_distinct_invalid_records": 500,
+    "true_positive_records": 500,
+    "false_positive_records": 0,
+    "false_negative_records": 0,
+    "precision_record_level": 1.0,
+    "recall_record_level": 1.0,
+    "f1_record_level": 1.0,
+    "per_rule": {
+      "b_customer_not_null": {
+        "label": "label_missing_customer",
+        "expected_violation_rows": 100,
+        "detected_violation_rows": 100,
+        "missed_rows": 0,
+        "excess_rows": 0,
+        "rule_status": "failed"
+      },
+      "b_amount_range": {
+        "label": "label_invalid_amount",
+        "expected_violation_rows": 100,
+        "detected_violation_rows": 100,
+        "missed_rows": 0,
+        "excess_rows": 0,
+        "rule_status": "failed"
+      },
+      "b_invoice_unique": {
+        "label": "label_duplicate_invoice",
+        "expected_violation_rows": 200,
+        "detected_violation_rows": 200,
+        "missed_rows": 0,
+        "excess_rows": 0,
+        "rule_status": "failed"
+      },
+      "b_invoice_format": {
+        "label": "label_bad_invoice_format",
+        "expected_violation_rows": 100,
+        "detected_violation_rows": 100,
+        "missed_rows": 0,
+        "excess_rows": 0,
+        "rule_status": "failed"
+      },
+      "b_category_values": {
+        "label": "label_invalid_category",
+        "expected_violation_rows": 100,
+        "detected_violation_rows": 100,
+        "missed_rows": 0,
+        "excess_rows": 0,
+        "rule_status": "failed"
+      }
+    }
+  },
+  "incidents": {
+    "incidents_created_first_run": 5,
+    "expected_critical_failed_rules": 5,
+    "incidents_after_revalidation": 5,
+    "incident_occurrence_counts_after_revalidation": {
+      "b_category_values": 2,
+      "b_invoice_format": 2,
+      "b_invoice_unique": 2,
+      "b_amount_range": 2,
+      "b_customer_not_null": 2
+    }
+  },
+  "quarantine": {
+    "quarantine_rows_first_run": 600,
+    "distinct_quarantined_records_first_run": 500,
+    "quarantine_rows_after_revalidation": 600,
+    "new_quarantine_rows_on_revalidation": 0
+  },
+  "recovery": {
+    "result": "Revalidation is idempotent: no new incidents and no new quarantine rows",
+    "new_incidents_on_revalidation": 0,
+    "new_quarantine_rows_on_revalidation": 0,
+    "run2_status": "failed"
+  },
+  "limitations": [
+    "Synthetic workload only; not production data volume or customer traffic.",
+    "Deterministic rule-based detection with injected failures from a seeded generator; 100% record-level detection applies only to these tested failure categories.",
+    "Single validation run per workload size; no concurrency or sustained throughput measurement.",
+    "Distribution checks are documented z-score statistics, not machine-learning anomaly detection.",
+    "Exactly-once processing is not claimed; isolation is provided by PostgreSQL transactions."
+  ],
+  "timestamp": "2026-12-20T00:50:21Z"
+}
