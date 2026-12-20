@@ -14,7 +14,7 @@ x-airflow-env: &airflow-env
   AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
   AIRFLOW__WEBSERVER__SECRET_KEY: dataguard-local-demo-secret-key
   AIRFLOW_ADMIN_USER: admin
-  AIRFLOW_ADMIN_PASSWORD: admin
+  AIRFLOW_ADMIN_PASSWORD: dataguard-admin-2026
   DATAGUARD_API_URL: http://api:8000
   EVIDENCE_DIR: /opt/airflow/evidence
 

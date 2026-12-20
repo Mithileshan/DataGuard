@@ -4,7 +4,7 @@ set -euo pipefail
 airflow db migrate
 airflow users create \
   --username "${AIRFLOW_ADMIN_USER:-admin}" \
-  --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" \
+  --password "${AIRFLOW_ADMIN_PASSWORD:-dataguard-admin-2026}" \
   --firstname Admin \
   --lastname User \
   --role Admin \

@@ -7,7 +7,7 @@ import time
 import requests
 
 BASE = os.getenv("AIRFLOW_URL", "http://127.0.0.1:18081").rstrip("/")
-AUTH = (os.getenv("AIRFLOW_ADMIN_USER", "admin"), os.getenv("AIRFLOW_ADMIN_PASSWORD", "admin"))
+AUTH = (os.getenv("AIRFLOW_ADMIN_USER", "admin"), os.getenv("AIRFLOW_ADMIN_PASSWORD", "dataguard-admin-2026"))
 DAG_ID = "dataguard_quality_pipeline"
 EVIDENCE = Path(os.getenv("EVIDENCE_DIR", "evidence"))
 

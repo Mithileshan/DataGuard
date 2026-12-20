@@ -42,6 +42,17 @@ def api(method, path, expect=(200, 201), **kwargs):
     return response.json()
 
 
+def fetch_all(path, params=None, page_size=200):
+    items = []
+    offset = 0
+    while True:
+        page = api("GET", path, params={**(params or {}), "limit": page_size, "offset": offset})
+        items.extend(page["items"])
+        offset += page_size
+        if offset >= page.get("total", 0) or not page["items"]:
+            return items
+
+
 def wait_api(timeout=180):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -153,7 +164,7 @@ def main():
         missed += max(0, expected_count - detected_count)
         false_positives += max(0, detected_count - expected_count)
 
-    quarantine = api("GET", "/api/quarantine", params={"dataset": "benchmark_records", "limit": 1000})["items"]
+    quarantine = fetch_all("/api/quarantine", {"dataset": "benchmark_records"})
     detected_records = {q["record_key"] for q in quarantine}
     expected_records = set()
     for _, label_key in LABEL_BY_RULE.items():
@@ -172,7 +183,7 @@ def main():
     wall_revalidation = time.perf_counter() - wall_started
     run2 = second["run"]
     incidents_after = api("GET", "/api/incidents", params={"dataset": "benchmark_records", "limit": 100})["items"]
-    quarantine_after = api("GET", "/api/quarantine", params={"dataset": "benchmark_records", "limit": 1000})["items"]
+    quarantine_after = fetch_all("/api/quarantine", {"dataset": "benchmark_records"})
 
     output = {
         "project": "DataGuard",

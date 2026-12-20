@@ -50,7 +50,7 @@ def main():
 
         page.goto(AIRFLOW_URL + "/login/", wait_until="networkidle", timeout=90000)
         page.fill("#username", os.getenv("AIRFLOW_ADMIN_USER", "admin"))
-        page.fill("#password", os.getenv("AIRFLOW_ADMIN_PASSWORD", "admin"))
+        page.fill("#password", os.getenv("AIRFLOW_ADMIN_PASSWORD", "dataguard-admin-2026"))
         page.click("input[type=submit], button[type=submit]")
         page.wait_for_load_state("networkidle", timeout=90000)
         page.wait_for_timeout(3000)
